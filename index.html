@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Помощник сборщика ПК</title>
+    
+    <!-- ВАЖНО! Эти строки подключают PyScript -->
+    <link rel="stylesheet" href="https://pyscript.net/latest/pyscript.css" />
+    <script defer src="https://pyscript.net/latest/pyscript.js"></script>
+    
+    <style>
+        /* Красивое оформление */
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+        }
+        
+        .terminal {
+            background: #1e1e1e;
+            color: #00ff00;
+            padding: 20px;
+            border-radius: 10px;
+            font-family: 'Courier New', monospace;
+            min-height: 300px;
+            max-height: 400px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            font-size: 14px;
+        }
+        
+        .input-area {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        #userInput {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+        
+        button {
+            padding: 12px 24px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        
+        button:hover {
+            background: #764ba2;
+        }
+        
+        .info {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f5f5f5;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🖥️ ПОМОЩНИК СБОРЩИКА ПК</h1>
+        
+        <!-- Терминал для вывода -->
+        <div class="terminal" id="terminal"></div>
+        
+        <!-- Поле ввода -->
+        <div class="input-area">
+            <input type="text" id="userInput" placeholder="Введите ответ...">
+            <button onclick="sendToPython()">Отправить</button>
+            <button onclick="resetProgram()">Сброс</button>
+        </div>
+        
+        <div class="info">
+            <strong>Как пользоваться:</strong><br>
+            1. Вводите ответы на вопросы<br>
+            2. Нажимайте Enter или кнопку "Отправить"<br>
+            3. Для новой проверки нажмите "Сброс"
+        </div>
+    </div>
+
+    <!-- JavaScript для связи с Python -->
+    <script>
+        // Глобальные переменные
+        let pythonInput = '';
+        let inputReady = false;
+        
+        // Функция отправки в Python
+        function sendToPython() {
+            let input = document.getElementById('userInput').value;
+            if (input) {
+                pythonInput = input;
+                inputReady = true;
+                document.getElementById('userInput').value = '';
+                // Добавляем в терминал то, что ввели
+                let terminal = document.getElementById('terminal');
+                terminal.innerHTML += '>>> ' + input + '<br>';
+            }
+        }
+        
+        // Функция сброса
+        function resetProgram() {
+            location.reload();
+        }
+        
+        // Отправка по Enter
+        document.getElementById('userInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                sendToPython();
+            }
+        });
+    </script>
+
+    <!-- PyScript код - ЗДЕСЬ ВАША ПРОГРАММА -->
+    <py-script>
+        import sys
+        from js import document, setTimeout
+        import asyncio
+        
+        # Настраиваем вывод в терминал
+        class TerminalOutput:
+            def write(self, text):
+                terminal = document.getElementById('terminal')
+                terminal.innerHTML += text.replace('\n', '<br>')
+                terminal.scrollTop = terminal.scrollHeight
+            def flush(self):
+                pass
+        
+        sys.stdout = TerminalOutput()
+        
+        # Функция для получения ввода
+        async def get_input(prompt):
+            sys.stdout.write(prompt)
+            # Ждем ввод от пользователя
+            while not js.inputReady:
+                await asyncio.sleep(0.1)
+            js.inputReady = False
+            return js.pythonInput
+        
+        # ВАША ОРИГИНАЛЬНАЯ ПРОГРАММА (немного измененная для web)
+        async def main():
+            await asyncio.sleep(0.1)
+            
+            print("=" * 60)
+            print("         ПОМОЩНИК СБОРЩИКА ПК v1.0")
+            print("=" * 60)
+            print("Эта программа поможет проверить совместимость")
+            print("основных комплектующих вашего компьютера.\n")
+            
+            socket_info = {
+                'AM4': {'name': 'AMD Socket AM4', 'ram_types': ['DDR4']},
+                'AM5': {'name': 'AMD Socket AM5', 'ram_types': ['DDR5']},
+                'LGA1700': {'name': 'Intel LGA1700', 'ram_types': ['DDR4', 'DDR5']},
+                'LGA1200': {'name': 'Intel LGA1200', 'ram_types': ['DDR4']},
+                'LGA1151': {'name': 'Intel LGA1151', 'ram_types': ['DDR4']},
+            }
+            
+            while True:
+                print("\n--- ШАГ 1: Проверка совместимости процессора и материнской платы ---")
+                
+                cpu_socket = await get_input("Введите сокет процессора (например, AM4, LGA1700): ")
+                cpu_socket = cpu_socket.strip().upper()
+                
+                if cpu_socket in socket_info:
+                    print(f"✓ Найден сокет: {socket_info[cpu_socket]['name']}")
+                else:
+                    print(f"! Сокет {cpu_socket} не найден в базе")
+                
+                motherboard_socket = await get_input("Введите сокет материнской платы: ")
+                motherboard_socket = motherboard_socket.strip().upper()
+                
+                if motherboard_socket in socket_info:
+                    print(f"✓ Найден сокет: {socket_info[motherboard_socket]['name']}")
+                else:
+                    print(f"! Сокет {motherboard_socket} не найден в базе")
+                
+                print("\nРезультат проверки сокетов: ", end="")
+                if cpu_socket == motherboard_socket:
+                    print("✅ ОТЛИЧНО! Процессор и материнская плата совместимы!")
+                    socket_compatible = True
+                else:
+                    print("❌ ОШИБКА! Процессор и материнская плата НЕСОВМЕСТИМЫ!")
+                    print(f"   Сокет CPU: {cpu_socket}")
+                    print(f"   Сокет MB: {motherboard_socket}")
+                    socket_compatible = False
+                
+                print("\n--- ШАГ 2: Проверка оперативной памяти ---")
+                
+                if socket_compatible and cpu_socket in socket_info:
+                    supported = socket_info[cpu_socket]['ram_types']
+                    print(f"Для сокета {cpu_socket} поддерживается: {', '.join(supported)}")
+                    
+                    ram_type = await get_input("Введите тип памяти (DDR3/DDR4/DDR5): ")
+                    ram_type = ram_type.strip().upper()
+                    
+                    if ram_type in supported:
+                        print(f"✅ Память {ram_type} подходит!")
+                        ram_compatible = True
+                    else:
+                        print(f"❌ Память {ram_type} НЕ подходит!")
+                        ram_compatible = False
+                
+                print("\n--- ШАГ 3: Проверка блока питания ---")
+                
+                try:
+                    psu_input = await get_input("Введите мощность БП (Ватт): ")
+                    psu_power = int(psu_input.strip())
+                    
+                    if psu_power < 300:
+                        print("⚠️ Слабый БП - только для офисных ПК")
+                    elif psu_power < 500:
+                        print("✅ БП подойдет для базовой системы")
+                    elif psu_power < 750:
+                        print("✅ Хороший БП для игрового ПК")
+                    else:
+                        print("✅ Отличный БП с запасом")
+                except:
+                    print("! Ошибка ввода")
+                
+                print("\n" + "=" * 60)
+                print("ИТОГОВЫЙ ВЕРДИКТ")
+                print("=" * 60)
+                
+                print(f"CPU ({cpu_socket}) и MB ({motherboard_socket}): ", 
+                      "✅" if cpu_socket == motherboard_socket else "❌")
+                
+                again = await get_input("\nХотите проверить другую сборку? (да/нет): ")
+                if again.lower() not in ['да', 'yes', 'y', 'д']:
+                    print("\nСпасибо за использование! Удачной сборки! 🚀")
+                    break
+        
+        # Запускаем программу
+        asyncio.ensure_future(main())
+    </py-script>
+</body>
+</html>
